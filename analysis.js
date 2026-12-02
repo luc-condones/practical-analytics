@@ -14,5 +14,8 @@ function metric(t){let poss=[t.fga,t.fa,t.to].every(num)?t.fga+.44*t.fa+t.to-(nu
 function impact(p){if(!['pts','fgm','fga','fa','fm','orb','reb','stl','ast','blk','pf','to'].every(k=>num(p[k])))return null;return p.pts+.4*p.fgm-.7*p.fga-.4*(p.fa-p.fm)+.7*p.orb+.3*(p.reb-p.orb)+p.stl+.7*p.ast+.7*p.blk-.4*p.pf-p.to}
 // A simpler, explicitly custom score for games without fouls or rebound splits.
 function rating(p){if(!['pts','fgm','fga','fm','fa','reb','ast','stl','blk','to'].every(k=>num(p[k])))return null;return p.pts+.4*p.fgm-.7*p.fga-.4*(p.fa-p.fm)+.4*p.reb+.7*p.ast+p.stl+.7*p.blk-p.to}
-root.PA={num,div,sum,normalize,issues,parse,combine,metric,rating,impact,keys};if(typeof module!=='undefined')module.exports=root.PA;
+function setAssignment(map,i,j){const old=Number.isInteger(map[i])?map[i]:null;if(j!==null){for(const k of Object.keys(map))if(+k!==i&&map[k]===j)map[k]=old===j?null:old;}map[i]=j;return map}
+function assignedOpponent(g,i){let j=Array.isArray(g.matchups)?g.matchups[i]:null;return Number.isInteger(j)&&j>=0&&j<g.away.length&&g.matchups.filter(x=>x===j).length===1?g.away[j]:null}
+function matchupAdjustment(p){if(!p||![p.fgm,p.fga,p.m3].every(num)||p.fga<=0||p.fgm>p.fga||p.m3>p.fgm||Math.min(p.fgm,p.m3)<0)return null;return .5*(1.1*p.fga-(2*p.fgm+p.m3))}
+root.PA={setAssignment,assignedOpponent,matchupAdjustment,num,div,sum,normalize,issues,parse,combine,metric,rating,impact,keys};if(typeof module!=='undefined')module.exports=root.PA;
 })(typeof window!=='undefined'?window:globalThis);
