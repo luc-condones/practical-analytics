@@ -1,6 +1,6 @@
 {
-  "name": "Court Analytics",
-  "short_name": "Court Analytics",
+  "name": "Practical Metrics",
+  "short_name": "Practical Metrics",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
