@@ -7,14 +7,13 @@ const profiles=rows.map(r=>({name:r[0],date:r[1],opponent:r[2],moment:r[3],kind:
 const finite=x=>typeof x==='number'&&Number.isFinite(x);
 function match(p){if(!p||!p.n||!p.t)return null;const v=Object.fromEntries(keys.map(k=>[k,finite(p.t[k])&&p.t[k]>=0?p.t[k]/p.n*2.4:null]));if(['pts','reb','ast','stl','blk','m3'].filter(k=>finite(v[k])).length<3)return null;
 const x=k=>v[k]??0;const opp=p.oppMetric?.efg,oppFga=p.opp?.fga;const matchup=finite(opp)&&finite(oppFga)&&oppFga>=5*p.n&&p.matched?.length===p.n;const goodD=matchup&&opp<=.48;
-const weights={pts:1.4,reb:1.6,ast:1.6,stl:1.3,blk:1.4,m3:1.2,fga:.25,fa:.15,to:.25};
+const weights={pts:3,reb:2,ast:2.5,stl:.65,blk:.65,m3:.65};
 const main={creator:['ast','reb'],scorer:['pts'],shooter:['m3','pts'],rebounder:['reb'],allaround:['pts','reb','ast'],twoway:['reb','stl','blk'],rim:['blk','reb'],perimeter:['stl','blk']};
-function distance(r){let d=0,w=0;for(const k of keys){if(!finite(v[k])||!finite(r.rates[k]))continue;const weight=weights[k];const offset=k==='pts'||k==='fga'?5:k==='reb'||k==='ast'?2:.8;d+=weight*Math.abs(Math.log((v[k]+offset)/(r.rates[k]+offset)));w+=weight;}let score=w?d/w:Infinity;if(v.pts>0&&['reb','ast','stl','blk','m3'].every(k=>v[k]===0)&&r.kind==='scorer')score=Math.abs(Math.log(v.pts/r.rates.pts))+.025*(r.rates.reb+r.rates.ast);
-if(goodD&&['twoway','rim','perimeter'].includes(r.kind))score-=.075;
-return score;}
-const pureScoring=x('pts')>0 && ['reb','ast','stl','blk','m3'].every(k=>v[k]===0);
-const allowed=profiles.filter(r=>(!pureScoring||r.kind==='scorer')&&main[r.kind].some(k=>finite(v[k])&&v[k]>0)&&['pts','reb','ast','stl','blk','m3'].filter(k=>finite(v[k])&&v[k]>0).length>0);
-if(!allowed.length)return null;const ref=allowed.sort((a,b)=>distance(a)-distance(b))[0];const category=ref.kind;
+const gates={203999:()=>x('pts')>=25&&x('reb')>=12&&x('ast')>=12,977:()=>x('pts')>=60,893:()=>x('pts')>=55&&x('reb')>=10,201939:()=>x('m3')>=10&&x('pts')>=35,202691:()=>x('m3')>=11&&x('pts')>=40,23:()=>x('reb')>=27,2544:()=>x('pts')>=24&&x('reb')>=9&&x('ast')>=9&&x('stl')+x('blk')>=3,708:()=>x('pts')>=26&&x('reb')>=16&&x('blk')>=3,1641705:()=>x('pts')>=20&&x('reb')>=8&&x('ast')>=6&&x('stl')>=4&&x('blk')>=4,203110:()=>x('reb')>=9&&x('ast')>=8&&x('stl')>=7};
+function distance(r){let d=0,w=0;for(const k of Object.keys(weights)){if(!finite(v[k])||!finite(r.rates[k]))continue;const scale={pts:20,reb:10,ast:8,stl:4,blk:4,m3:6}[k];d+=weights[k]*Math.abs(v[k]-r.rates[k])/scale;w+=weights[k];}return w?d/w:Infinity;}
+const pureScoring=x('pts')>0&&['reb','ast','stl','blk','m3'].every(k=>v[k]===0);
+const allowed=profiles.filter(r=>(!gates[r.id]||gates[r.id]())&&(!pureScoring||r.kind==='scorer')&&main[r.kind].some(k=>x(k)>0)&&!(r.id===1628404&&x('pts')>26));
+if(!allowed.length)return null;const ref=allowed.sort((a,b)=>distance(a)-distance(b))[0];if(distance(ref)>.65&&!pureScoring)return null;const category=ref.kind;
 return {ref,category,label:labels[category],v,key:main[category][0],goodD,matchup,opp,oppFga,distance:distance(ref)};}
 root.PMComp={match,profiles,labels};if(typeof module!=='undefined')module.exports=root.PMComp;
 })(typeof window!=='undefined'?window:globalThis);
